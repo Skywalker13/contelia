@@ -61,6 +61,7 @@ impl Book {
         let current_action_index = 0;
         let current_stage_node = start_node_uuid.clone();
         let current_action_node = None;
+        let metadata = None;
 
         Ok(Self {
             encrypted: false,
@@ -73,6 +74,7 @@ impl Book {
             current_stage_node,
             current_action_node,
             current_action_index,
+            metadata,
         })
     }
 }

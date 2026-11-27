@@ -17,20 +17,30 @@
 
 use anyhow::Result;
 use rand::Rng;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
-    fs::File,
+    fs::{self, File},
     path::{Path, PathBuf},
+    time::Duration,
 };
 
 use crate::decrypt::{DecryptedFile, FileReader};
+
+const METADATA_JSON: &str = ".contelia.json";
 
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Transition {
     pub(super) action_node: String,
     pub(super) option_index: isize,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Metadata {
+    position: Option<Duration>,
+    stage_node: Option<String>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -87,6 +97,8 @@ pub struct Book {
     pub(super) current_stage_node: Option<String>,
     pub(super) current_action_node: Option<String>,
     pub(super) current_action_index: usize,
+
+    pub(super) metadata: Option<Metadata>,
 }
 
 #[derive(Debug)]
@@ -243,10 +255,41 @@ impl Book {
         Ok(file)
     }
 
+    fn load_metadata(book: &mut Self, path: &Path) -> Result<()> {
+        let metadata_path = path.join(METADATA_JSON);
+        book.metadata = if fs::exists(&metadata_path)? {
+            let json = fs::read_to_string(metadata_path)?;
+            serde_json::from_str(&json)?
+        } else {
+            None
+        };
+
+        Ok(())
+    }
+
+    pub fn save_metadata(&mut self, position: Duration) -> Result<()> {
+        let metadata = Metadata {
+            position: Some(position),
+            stage_node: self.current_stage_node.clone(),
+        };
+        let file = fs::File::create(".contelia.json")?;
+        serde_json::to_writer_pretty(file, &metadata)?;
+
+        Ok(())
+    }
+
     pub fn from_source(source: Source) -> Result<Self> {
         match source {
-            Source::StoryArchive(path) => Self::from_archive_file(path),
-            Source::StoryFs(path) => Self::from_fs_directory(path),
+            Source::StoryArchive(path) => {
+                let mut book = Self::from_archive_file(&path)?;
+                Self::load_metadata(&mut book, &path)?;
+                Ok(book)
+            }
+            Source::StoryFs(path) => {
+                let mut book = Self::from_fs_directory(&path)?;
+                Self::load_metadata(&mut book, &path)?;
+                Ok(book)
+            }
         }
     }
 

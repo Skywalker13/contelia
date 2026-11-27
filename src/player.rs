@@ -16,6 +16,7 @@
  */
 
 use anyhow::Result;
+use core::time::Duration;
 use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 use rodio::{play, source::EmptyCallback};
 use std::io::BufReader;
@@ -103,6 +104,13 @@ impl Player {
         match &self.player {
             Some(player) => (player.volume() * 10.0).round() as usize,
             None => 0,
+        }
+    }
+
+    pub fn get_position(&self) -> Duration {
+        match &self.player {
+            Some(player) => player.get_pos(),
+            None => Duration::from_secs(0),
         }
     }
 

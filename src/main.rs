@@ -32,8 +32,8 @@ use std::time::Duration;
 use std::{error::Error, thread};
 
 use contelia::{
-    Bluez, Books, Buttons, ControlSettings, Device, DeviceKind, Player, Screen, Services, Stage,
-    Status, Timeout,
+    Bluez, Book, Books, Buttons, ControlSettings, Device, DeviceKind, Interval, Player, Screen,
+    Services, Stage, Status, Timeout,
 };
 
 #[derive(Debug, PartialEq)]
@@ -169,6 +169,13 @@ fn bt_new_scan_spawn(
     });
 }
 
+fn on_player_stopped(book: &mut Book, interval: &mut Option<Interval>) {
+    if let Some(interval) = interval {
+        interval.clear();
+    }
+    let _ = book.save_metadata(Duration::from_millis(0));
+}
+
 #[derive(Parser)]
 struct Cli {
     /// Framebuffer device
@@ -236,6 +243,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
     let mut player_reload = true;
     let mut status_code = 0;
     let mut inactivity: Option<Timeout> = None;
+    let mut interval: Option<Interval> = None;
     let mut bt_connected = false;
     let bt_cancel = Arc::new(AtomicBool::new(false));
 
@@ -315,6 +323,8 @@ fn run() -> Result<u8, Box<dyn Error>> {
         if next == Next::Normal || next == Next::Audio {
             match state.audio {
                 Some(ref audio) => {
+                    on_player_stopped(book, &mut interval);
+
                     let audio = book.audio_file_get(&audio)?;
                     let tx_play = tx.clone();
                     player.play(audio, player_reload, move || {
@@ -328,6 +338,11 @@ fn run() -> Result<u8, Box<dyn Error>> {
                         let _ = tx_play.send((code, None, true, None));
                     })?;
                     player_reload = false;
+
+                    let tx_interval = tx.clone();
+                    interval = Some(Interval::set(Duration::from_millis(1000), move || {
+                        let _ = tx_interval.send((KeyCode::KEY_PLAY, None, false, None));
+                    }));
                 }
                 None => {}
             }
@@ -346,6 +361,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
 
         if next == Next::AccessPoint {
             player.stop();
+            on_player_stopped(book, &mut interval);
 
             if Services::up_ap().is_ok() {
                 access_point = true;
@@ -372,6 +388,8 @@ fn run() -> Result<u8, Box<dyn Error>> {
 
         if next == Next::BluetoothStart {
             player.stop();
+            on_player_stopped(book, &mut interval);
+
             bluetooth = true;
             next = Next::BluetoothScan;
             continue;
@@ -552,6 +570,14 @@ fn run() -> Result<u8, Box<dyn Error>> {
                     }
                 } else if code == KeyCode::KEY_TIME {
                     next = Next::Image; /* Restore screen */
+                } else if code == KeyCode::KEY_PLAY {
+                    /* Save the player position while playing */
+                    if eos {
+                        on_player_stopped(book, &mut interval);
+                    } else {
+                        let position = player.get_position();
+                        let _ = book.save_metadata(position);
+                    }
                 } else if eos && !state.control_settings.autoplay {
                     /* Ignore EOS when autoplay is disabled */
                     next = if timeout.is_none() {
