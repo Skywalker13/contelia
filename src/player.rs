@@ -69,6 +69,7 @@ impl Player {
             self.player = Some(player);
         } else {
             eprintln!("No default stream found");
+            end_cb();
         }
 
         Ok(())
