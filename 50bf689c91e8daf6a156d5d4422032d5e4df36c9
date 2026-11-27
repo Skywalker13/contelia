@@ -1,0 +1,12 @@
+[
+  {
+    "SourceBranch": "wip/metadata",
+    "TargetBranch": "master",
+    "CreateMergeRequest": false,
+    "CreatedAt": "2026-11-28T00:01:11.6827804+01:00",
+    "Author": "Mathieu Schroeter <mathieu@schroetersa.ch>",
+    "TargetSha": "50bf689c91e8daf6a156d5d4422032d5e4df36c9",
+    "Orphan": false,
+    "BundleName": "contelia"
+  }
+]
