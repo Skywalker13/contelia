@@ -290,7 +290,11 @@ impl Book {
     pub fn save_metadata(&mut self, position: Duration) -> Result<()> {
         let metadata = Metadata {
             position: Some(position),
-            stage_node: self.current_stage_node.clone(),
+            stage_node: if position == Duration::from_millis(0) {
+                None
+            } else {
+                self.current_stage_node.clone()
+            },
         };
         let file = fs::File::create(".contelia.json")?;
         serde_json::to_writer_pretty(file, &metadata)?;
