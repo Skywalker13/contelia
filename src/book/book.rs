@@ -75,8 +75,11 @@ pub(super) struct ActionNode {
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Story {
+    #[allow(dead_code)]
     pub(super) format: String,
+    #[allow(dead_code)]
     pub(super) version: usize,
+    #[allow(dead_code)]
     pub(super) night_mode_available: bool,
     pub(super) stage_nodes: Vec<StageNode>,
     pub(super) action_nodes: Vec<ActionNode>,
