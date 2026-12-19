@@ -36,11 +36,11 @@ pub struct Transition {
     pub(super) option_index: isize,
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Metadata {
-    position: Option<Duration>,
-    stage_node: Option<String>,
+    pub position: Option<Duration>,
+    pub stage_node: Option<String>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -107,6 +107,7 @@ pub struct Stage {
     pub control_settings: ControlSettings,
     pub image: Option<String>,
     pub audio: Option<String>,
+    pub position: Option<Duration>,
 }
 
 enum ActionButtons {
@@ -212,11 +213,30 @@ impl Book {
     /// Get the current image, audio and inputs from the stage
     pub fn stage_get(&self) -> Option<Stage> {
         let stage_node = self.stage_node_get()?;
+
+        /* Check if a position to seek exists for this node */
+        let metadata = &self.metadata;
+        let position = if let Some(metadata) = metadata {
+            match metadata.stage_node {
+                Some(ref uuid) => {
+                    if *uuid == stage_node.uuid {
+                        metadata.position
+                    } else {
+                        None
+                    }
+                }
+                None => None,
+            }
+        } else {
+            None
+        };
+
         Some(Stage {
             square_one: stage_node.square_one.unwrap_or(false),
             control_settings: stage_node.control_settings.clone(),
             image: stage_node.image.clone(),
             audio: stage_node.audio.clone(),
+            position,
         })
     }
 
@@ -278,8 +298,12 @@ impl Book {
         Ok(())
     }
 
+    pub fn metadata(&self) -> Option<Metadata> {
+        self.metadata.clone()
+    }
+
     pub fn from_source(source: Source) -> Result<Self> {
-        match source {
+        let mut book = match source {
             Source::StoryArchive(path) => {
                 let mut book = Self::from_archive_file(&path)?;
                 Self::load_metadata(&mut book, &path)?;
@@ -290,7 +314,15 @@ impl Book {
                 Self::load_metadata(&mut book, &path)?;
                 Ok(book)
             }
+        };
+
+        if let Ok(ref mut book) = book {
+            if let Some(ref metadata) = book.metadata {
+                book.current_stage_node = metadata.stage_node.clone()
+            }
         }
+
+        book
     }
 
     /// Handle OK button

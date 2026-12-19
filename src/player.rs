@@ -42,6 +42,7 @@ impl Player {
         &mut self,
         audio: FileReader,
         reload: bool,
+        position: Option<Duration>,
         end_cb: F,
     ) -> Result<(), Box<dyn std::error::Error>>
     where
@@ -64,6 +65,13 @@ impl Player {
                 println!("End of stream");
                 end_cb();
             })));
+
+            /* Continue at position */
+            if let Some(position) = position {
+                if position > Duration::from_millis(0) {
+                    player.try_seek(position)?;
+                }
+            }
 
             player.set_volume(self.volume);
             self.player = Some(player);
