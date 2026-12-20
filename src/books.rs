@@ -22,6 +22,7 @@ use std::{
     error::Error,
     fs,
     path::{Path, PathBuf},
+    time::Duration,
 };
 
 pub struct Books {
@@ -45,8 +46,9 @@ impl Books {
         Ok(me)
     }
 
-    fn load(path: &Path) -> Result<Vec<Book>, Box<dyn Error>> {
+    fn load(path: &Path) -> Result<(Vec<Book>, usize), Box<dyn Error>> {
         let mut books = Vec::new();
+        let mut book_index: usize = 0;
 
         for entry in fs::read_dir(&path)? {
             let entry = entry?;
@@ -69,18 +71,35 @@ impl Books {
             };
 
             match Book::from_source(source) {
-                Ok(book) => books.push(book),
+                Ok(mut book) => {
+                    let metadata = book.metadata();
+                    if let Some(metadata) = metadata {
+                        let position = metadata.position;
+                        if let Some(position) = position {
+                            if position > Duration::from_millis(0) {
+                                if book_index == 0 {
+                                    book_index = books.len();
+                                } else {
+                                    /* Ensure only one book with a duration */
+                                    let _ = book.save_metadata(Duration::from_millis(0));
+                                }
+                            }
+                        }
+                    }
+
+                    books.push(book);
+                }
                 Err(e) => eprintln!("Cannot load the book {:?}: {}", path, e),
             }
         }
 
-        println!("Loaded {} books", books.len());
+        println!("Loaded {} books, index {}", books.len(), book_index);
 
-        Ok(books)
+        Ok((books, book_index))
     }
 
     pub fn reload(&mut self) {
-        let mut books = Self::load(&self.path).unwrap_or_default();
+        let (mut books, mut book_index) = Self::load(&self.path).unwrap_or_default();
 
         /* Load the "empty" book, because the user must enable the captive
          * portal in order to load real books. In other words, it's empty.
@@ -93,14 +112,15 @@ impl Books {
                     base_books_dir.pop();
                     base_books_dir = base_books_dir.join("share/contelia/books");
 
-                    books = Self::load(base_books_dir.as_path()).unwrap_or_default();
+                    (books, _) = Self::load(base_books_dir.as_path()).unwrap_or_default();
+                    book_index = 0;
                 }
                 _ => {}
             }
         }
 
         self.books = books;
-        self.current_book_index = 0;
+        self.current_book_index = book_index;
     }
 
     pub fn get(&mut self) -> Option<&mut Book> {
