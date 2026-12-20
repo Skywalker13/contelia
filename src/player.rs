@@ -70,6 +70,7 @@ impl Player {
             if let Some(position) = position {
                 if position > Duration::from_millis(0) {
                     player.try_seek(position)?;
+                    println!("Seek to the position: {:?}", position);
                 }
             }
 
