@@ -489,10 +489,8 @@ fn run() -> Result<u8, Box<dyn Error>> {
                 image = assets_dir.join("play.png");
                 interval = start_interval(tx.clone());
             } else {
+                on_player_stopped(book, &mut interval);
                 image = assets_dir.join("pause.png");
-                if let Some(ref mut interval) = interval {
-                    interval.clear();
-                }
             }
 
             screen.draw_file(image)?;
