@@ -178,6 +178,14 @@ fn on_player_stopped(book: &mut Book, interval: &mut Option<Interval>) {
     }
 }
 
+fn start_interval(
+    tx: std::sync::mpsc::Sender<(KeyCode, Option<Status>, bool, Option<Device>)>,
+) -> Option<Interval> {
+    Some(Interval::set(Duration::from_millis(1000), move || {
+        let _ = tx.send((KeyCode::KEY_PLAY, None, false, None));
+    }))
+}
+
 #[derive(Parser)]
 struct Cli {
     /// Framebuffer device
@@ -339,11 +347,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
                         let _ = tx_play.send((code, None, true, None));
                     })?;
                     player_reload = false;
-
-                    let tx_interval = tx.clone();
-                    interval = Some(Interval::set(Duration::from_millis(1000), move || {
-                        let _ = tx_interval.send((KeyCode::KEY_PLAY, None, false, None));
-                    }));
+                    interval = start_interval(tx.clone());
                 }
                 None => {}
             }
@@ -479,11 +483,18 @@ fn run() -> Result<u8, Box<dyn Error>> {
         //// Pause - Play //////////////////////////////////////////////////////
 
         if next == Next::Pause || next == Next::Play {
-            let image = if next == Next::Play {
-                assets_dir.join("play.png")
+            let image;
+
+            if next == Next::Play {
+                image = assets_dir.join("play.png");
+                interval = start_interval(tx.clone());
             } else {
-                assets_dir.join("pause.png")
-            };
+                image = assets_dir.join("pause.png");
+                if let Some(ref mut interval) = interval {
+                    interval.clear();
+                }
+            }
+
             screen.draw_file(image)?;
 
             let tx_timeout = tx.clone();
@@ -575,7 +586,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
                     /* Save the player position while playing */
                     if eos {
                         on_player_stopped(book, &mut interval);
-                    } else if !player.is_paused() {
+                    } else {
                         let position = player.get_position();
                         if let Err(e) = book.save_metadata(position) {
                             eprintln!("Metadata error: {e:#}");
