@@ -348,7 +348,11 @@ fn run() -> Result<u8, Box<dyn Error>> {
                         let _ = tx_play.send((code, None, true, None));
                     })?;
                     player_reload = false;
-                    interval = start_interval(tx.clone());
+
+                    /* Save the position only with pausable node */
+                    if state.control_settings.pause {
+                        interval = start_interval(tx.clone());
+                    }
                 }
                 None => {}
             }
