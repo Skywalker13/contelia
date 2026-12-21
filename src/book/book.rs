@@ -44,6 +44,8 @@ pub struct Metadata {
     #[serde_as(as = "Option<DurationSeconds<f64>>")]
     pub position: Option<Duration>,
     pub stage_node: Option<String>,
+    pub action_node: Option<String>,
+    pub action_index: Option<usize>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -305,6 +307,16 @@ impl Book {
         let metadata_path = self.path.join(METADATA_JSON);
         let metadata = Metadata {
             position: Some(position),
+            action_node: if position == Duration::from_millis(0) {
+                None
+            } else {
+                self.current_action_node.clone()
+            },
+            action_index: if position == Duration::from_millis(0) {
+                None
+            } else {
+                Some(self.current_action_index)
+            },
             stage_node: if position == Duration::from_millis(0) {
                 None
             } else {
@@ -339,7 +351,9 @@ impl Book {
         if let Ok(ref mut book) = book {
             if let Some(ref metadata) = book.metadata {
                 if metadata.stage_node.is_some() {
-                    book.current_stage_node = metadata.stage_node.clone()
+                    book.current_action_node = metadata.action_node.clone();
+                    book.current_action_index = metadata.action_index.unwrap_or_default();
+                    book.current_stage_node = metadata.stage_node.clone();
                 } else {
                     Self::stage_reset(book);
                 }
