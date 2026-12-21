@@ -575,7 +575,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
                     /* Save the player position while playing */
                     if eos {
                         on_player_stopped(book, &mut interval);
-                    } else {
+                    } else if !player.is_paused() {
                         let position = player.get_position();
                         if let Err(e) = book.save_metadata(position) {
                             eprintln!("Metadata error: {e:#}");
