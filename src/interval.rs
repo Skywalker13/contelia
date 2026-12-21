@@ -34,11 +34,11 @@ impl Interval {
 
         thread::spawn(move || {
             loop {
-                if !abort_clone.load(Ordering::Relaxed) {
+                if abort_clone.load(Ordering::Relaxed) {
                     break;
                 }
                 callback();
-                if !abort_clone.load(Ordering::Relaxed) {
+                if abort_clone.load(Ordering::Relaxed) {
                     break;
                 }
                 thread::sleep(delay);
