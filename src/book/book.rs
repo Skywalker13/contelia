@@ -305,7 +305,7 @@ impl Book {
         );
 
         let metadata_path = self.path.join(METADATA_JSON);
-        let metadata = Metadata {
+        self.metadata = Some(Metadata {
             position: Some(position),
             action_node: if position == Duration::from_millis(0) {
                 None
@@ -322,9 +322,9 @@ impl Book {
             } else {
                 self.current_stage_node.clone()
             },
-        };
+        });
         let file = fs::File::create(metadata_path).context(".contelia.json cannot be created")?;
-        serde_json::to_writer_pretty(file, &metadata)
+        serde_json::to_writer_pretty(file, &self.metadata)
             .context("Cannot write metadata to .contelia.json")?;
 
         Ok(())
