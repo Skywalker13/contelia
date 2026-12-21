@@ -81,7 +81,9 @@ impl Books {
                                     book_index = books.len();
                                 } else {
                                     /* Ensure only one book with a duration */
-                                    let _ = book.save_metadata(Duration::from_millis(0));
+                                    if let Err(e) = book.save_metadata(Duration::from_millis(0)) {
+                                        eprintln!("Metadata error: {e:#}");
+                                    }
                                 }
                             }
                         }

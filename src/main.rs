@@ -173,7 +173,9 @@ fn on_player_stopped(book: &mut Book, interval: &mut Option<Interval>) {
     if let Some(interval) = interval {
         interval.clear();
     }
-    let _ = book.save_metadata(Duration::from_millis(0));
+    if let Err(e) = book.save_metadata(Duration::from_millis(0)) {
+        eprintln!("Metadata error: {e:#}");
+    }
 }
 
 #[derive(Parser)]
@@ -575,7 +577,9 @@ fn run() -> Result<u8, Box<dyn Error>> {
                         on_player_stopped(book, &mut interval);
                     } else {
                         let position = player.get_position();
-                        let _ = book.save_metadata(position);
+                        if let Err(e) = book.save_metadata(position) {
+                            eprintln!("Metadata error: {e:#}");
+                        }
                     }
                 } else if eos && !state.control_settings.autoplay {
                     /* Ignore EOS when autoplay is disabled */
