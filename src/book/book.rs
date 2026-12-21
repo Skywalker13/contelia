@@ -311,7 +311,7 @@ impl Book {
                 self.current_stage_node.clone()
             },
         };
-        let file = fs::File::create(metadata_path).context(".contelia.json cannot be creatted")?;
+        let file = fs::File::create(metadata_path).context(".contelia.json cannot be created")?;
         serde_json::to_writer_pretty(file, &metadata)
             .context("Cannot write metadata to .contelia.json")?;
 
