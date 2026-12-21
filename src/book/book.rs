@@ -305,24 +305,23 @@ impl Book {
         );
 
         let metadata_path = self.path.join(METADATA_JSON);
-        self.metadata = Some(Metadata {
-            position: Some(position),
-            action_node: if position == Duration::from_millis(0) {
-                None
-            } else {
-                self.current_action_node.clone()
-            },
-            action_index: if position == Duration::from_millis(0) {
-                None
-            } else {
-                Some(self.current_action_index)
-            },
-            stage_node: if position == Duration::from_millis(0) {
-                None
-            } else {
-                self.current_stage_node.clone()
-            },
-        });
+        let save_current = position > Duration::from_millis(0);
+        if save_current {
+            self.metadata = Some(Metadata {
+                position: Some(position),
+                action_node: self.current_action_node.clone(),
+                action_index: Some(self.current_action_index),
+                stage_node: self.current_stage_node.clone(),
+            });
+        } else {
+            self.metadata = Some(Metadata {
+                position: Some(position),
+                action_node: None,
+                action_index: None,
+                stage_node: None,
+            });
+        }
+
         let file = fs::File::create(metadata_path).context(".contelia.json cannot be created")?;
         serde_json::to_writer_pretty(file, &self.metadata)
             .context("Cannot write metadata to .contelia.json")?;
