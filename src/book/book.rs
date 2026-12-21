@@ -283,6 +283,8 @@ impl Book {
     }
 
     fn load_metadata(book: &mut Self) -> Result<()> {
+        println!("Load metadata for {:?}", book.path);
+
         let metadata_path = book.path.join(METADATA_JSON);
         book.metadata = if fs::exists(&metadata_path)? {
             let json = fs::read_to_string(metadata_path).context("Cannot read .metadata.json")?;
@@ -295,6 +297,11 @@ impl Book {
     }
 
     pub fn save_metadata(&mut self, position: Duration) -> Result<()> {
+        println!(
+            "Save position {:?} of {:?} for {:?}",
+            position, self.current_stage_node, self.path
+        );
+
         let metadata_path = self.path.join(METADATA_JSON);
         let metadata = Metadata {
             position: Some(position),
