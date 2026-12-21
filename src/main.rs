@@ -334,6 +334,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
             match state.audio {
                 Some(ref audio) => {
                     on_player_stopped(book, &mut interval);
+
                     let audio = book.audio_file_get(&audio)?;
                     let tx_play = tx.clone();
                     player.play(audio, player_reload, state.position, move || {
