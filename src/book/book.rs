@@ -18,7 +18,7 @@
 use anyhow::{Context, Result};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
-use serde_with::serde_as;
+use serde_with::{DurationSeconds, serde_as};
 use std::{
     collections::HashMap,
     fs::{self, File},
@@ -37,9 +37,9 @@ pub struct Transition {
     pub(super) option_index: isize,
 }
 
+#[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
-#[serde_as]
 pub struct Metadata {
     #[serde_as(as = "Option<DurationSeconds<f64>>")]
     pub position: Option<Duration>,
