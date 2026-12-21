@@ -178,6 +178,16 @@ fn on_player_stopped(book: &mut Book, interval: &mut Option<Interval>) {
     }
 }
 
+fn stop_interval(player: &mut Player, book: &mut Book, interval: &mut Option<Interval>) {
+    if let Some(interval) = interval {
+        interval.clear();
+    }
+    let position = player.get_position();
+    if let Err(e) = book.save_metadata(position) {
+        eprintln!("Metadata error: {e:#}");
+    }
+}
+
 fn start_interval(
     tx: std::sync::mpsc::Sender<(KeyCode, Option<Status>, bool, Option<Device>)>,
 ) -> Option<Interval> {
@@ -494,7 +504,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
                 image = assets_dir.join("play.png");
                 interval = start_interval(tx.clone());
             } else {
-                on_player_stopped(book, &mut interval);
+                stop_interval(&mut player, book, &mut interval);
                 image = assets_dir.join("pause.png");
             }
 
