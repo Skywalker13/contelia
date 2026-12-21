@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_with::serde_as;
@@ -284,8 +284,8 @@ impl Book {
     fn load_metadata(book: &mut Self, path: &Path) -> Result<()> {
         let metadata_path = path.join(METADATA_JSON);
         book.metadata = if fs::exists(&metadata_path)? {
-            let json = fs::read_to_string(metadata_path)?;
-            serde_json::from_str(&json)?
+            let json = fs::read_to_string(metadata_path).context("Cannot read .metadata.json")?;
+            serde_json::from_str(&json).context("Cannot parse .metadata.json")?
         } else {
             None
         };
@@ -302,8 +302,10 @@ impl Book {
                 self.current_stage_node.clone()
             },
         };
-        let file = fs::File::create(".contelia.json")?;
-        serde_json::to_writer_pretty(file, &metadata)?;
+        let file =
+            fs::File::create(".contelia.json").context(".contelia.json cannot be creatted")?;
+        serde_json::to_writer_pretty(file, &metadata)
+            .context("Cannot write metadata to .contelia.json")?;
 
         Ok(())
     }
