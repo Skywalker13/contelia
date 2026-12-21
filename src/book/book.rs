@@ -18,6 +18,7 @@
 use anyhow::Result;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
+use serde_with::serde_as;
 use std::{
     collections::HashMap,
     fs::{self, File},
@@ -38,7 +39,9 @@ pub struct Transition {
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
+#[serde_as]
 pub struct Metadata {
+    #[serde_as(as = "Option<DurationSeconds<f64>>")]
     pub position: Option<Duration>,
     pub stage_node: Option<String>,
 }
