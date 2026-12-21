@@ -311,6 +311,7 @@ impl Book {
 
         Ok(Self {
             encrypted: true,
+            path: path.to_path_buf(),
             images_path: path.join("rf").to_path_buf(),
             audio_path: path.join("sf").to_path_buf(),
             story,

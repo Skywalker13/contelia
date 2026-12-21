@@ -92,6 +92,7 @@ pub(super) struct Story {
 pub struct Book {
     pub(super) encrypted: bool,
 
+    pub(super) path: PathBuf,
     pub(super) images_path: PathBuf,
     pub(super) audio_path: PathBuf,
 
@@ -281,8 +282,8 @@ impl Book {
         Ok(file)
     }
 
-    fn load_metadata(book: &mut Self, path: &Path) -> Result<()> {
-        let metadata_path = path.join(METADATA_JSON);
+    fn load_metadata(book: &mut Self) -> Result<()> {
+        let metadata_path = book.path.join(METADATA_JSON);
         book.metadata = if fs::exists(&metadata_path)? {
             let json = fs::read_to_string(metadata_path).context("Cannot read .metadata.json")?;
             serde_json::from_str(&json).context("Cannot parse .metadata.json")?
@@ -294,6 +295,7 @@ impl Book {
     }
 
     pub fn save_metadata(&mut self, position: Duration) -> Result<()> {
+        let metadata_path = self.path.join(METADATA_JSON);
         let metadata = Metadata {
             position: Some(position),
             stage_node: if position == Duration::from_millis(0) {
@@ -302,8 +304,7 @@ impl Book {
                 self.current_stage_node.clone()
             },
         };
-        let file =
-            fs::File::create(".contelia.json").context(".contelia.json cannot be creatted")?;
+        let file = fs::File::create(metadata_path).context(".contelia.json cannot be creatted")?;
         serde_json::to_writer_pretty(file, &metadata)
             .context("Cannot write metadata to .contelia.json")?;
 
@@ -318,12 +319,12 @@ impl Book {
         let mut book = match source {
             Source::StoryArchive(path) => {
                 let mut book = Self::from_archive_file(&path)?;
-                Self::load_metadata(&mut book, &path)?;
+                Self::load_metadata(&mut book)?;
                 Ok(book)
             }
             Source::StoryFs(path) => {
                 let mut book = Self::from_fs_directory(&path)?;
-                Self::load_metadata(&mut book, &path)?;
+                Self::load_metadata(&mut book)?;
                 Ok(book)
             }
         };
