@@ -342,7 +342,9 @@ fn run() -> Result<u8, Box<dyn Error>> {
 
                     let tx_interval = tx.clone();
                     interval = Some(Interval::set(Duration::from_millis(1000), move || {
-                        let _ = tx_interval.send((KeyCode::KEY_PLAY, None, false, None));
+                        if !player.is_paused() {
+                            let _ = tx_interval.send((KeyCode::KEY_PLAY, None, false, None));
+                        }
                     }));
                 }
                 None => {}
