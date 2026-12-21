@@ -157,7 +157,7 @@ impl Book {
         let action_node = match self.action_node_get(&button, stage_node) {
             Some(node) => node,
             None => {
-                self.stage_reset();
+                Self::stage_reset(self);
                 return None;
             }
         };
@@ -210,10 +210,10 @@ impl Book {
     }
 
     /// Reset the book to the start node
-    pub fn stage_reset(&mut self) {
-        self.current_action_index = 0;
-        self.current_stage_node = self.start_node_uuid.clone();
-        self.current_action_node = None;
+    pub fn stage_reset(book: &mut Self) {
+        book.current_action_index = 0;
+        book.current_stage_node = book.start_node_uuid.clone();
+        book.current_action_node = None;
     }
 
     /// Get the current image, audio and inputs from the stage
@@ -328,7 +328,11 @@ impl Book {
 
         if let Ok(ref mut book) = book {
             if let Some(ref metadata) = book.metadata {
-                book.current_stage_node = metadata.stage_node.clone()
+                if metadata.stage_node.is_some() {
+                    book.current_stage_node = metadata.stage_node.clone()
+                } else {
+                    Self::stage_reset(book);
+                }
             }
         }
 
