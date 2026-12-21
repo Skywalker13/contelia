@@ -335,31 +335,27 @@ impl Book {
 
     pub fn from_source(source: Source) -> Result<Self> {
         let mut book = match source {
-            Source::StoryArchive(path) => {
-                let mut book = Self::from_archive_file(&path)?;
-                Self::load_metadata(&mut book)?;
-                Ok(book)
-            }
-            Source::StoryFs(path) => {
-                let mut book = Self::from_fs_directory(&path)?;
-                Self::load_metadata(&mut book)?;
-                Ok(book)
-            }
+            Source::StoryArchive(path) => Self::from_archive_file(&path)?,
+            Source::StoryFs(path) => Self::from_fs_directory(&path)?,
         };
 
-        if let Ok(ref mut book) = book {
-            if let Some(ref metadata) = book.metadata {
-                if metadata.stage_node.is_some() {
-                    book.current_action_node = metadata.action_node.clone();
-                    book.current_action_index = metadata.action_index.unwrap_or_default();
-                    book.current_stage_node = metadata.stage_node.clone();
-                } else {
-                    Self::stage_reset(book);
-                }
+        if Self::load_metadata(&mut book).is_err() {
+            if let Err(e) = book.save_metadata(Duration::from_millis(0)) {
+                eprintln!("Metadata error: {e:#}");
             }
         }
 
-        book
+        if let Some(ref metadata) = book.metadata {
+            if metadata.stage_node.is_some() {
+                book.current_action_node = metadata.action_node.clone();
+                book.current_action_index = metadata.action_index.unwrap_or_default();
+                book.current_stage_node = metadata.stage_node.clone();
+            } else {
+                Self::stage_reset(&mut book);
+            }
+        }
+
+        Ok(book)
     }
 
     /// Handle OK button
