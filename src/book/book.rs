@@ -289,8 +289,9 @@ impl Book {
 
         let metadata_path = book.path.join(METADATA_JSON);
         book.metadata = if fs::exists(&metadata_path)? {
-            let json = fs::read_to_string(metadata_path).context("Cannot read .metadata.json")?;
-            serde_json::from_str(&json).context("Cannot parse .metadata.json")?
+            let json =
+                fs::read_to_string(metadata_path).context("Cannot read the metadata json file")?;
+            serde_json::from_str(&json).context("Cannot parse the metadata json file")?
         } else {
             None
         };
@@ -322,9 +323,10 @@ impl Book {
             });
         }
 
-        let file = fs::File::create(metadata_path).context(".contelia.json cannot be created")?;
+        let file =
+            fs::File::create(metadata_path).context("The metadata json file cannot be created")?;
         serde_json::to_writer_pretty(file, &self.metadata)
-            .context("Cannot write metadata to .contelia.json")?;
+            .context("Cannot write metadata to the metadata json file")?;
 
         Ok(())
     }
