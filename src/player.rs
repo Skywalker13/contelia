@@ -20,11 +20,14 @@ use core::time::Duration;
 use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 use rodio::{play, source::EmptyCallback};
 use std::io::BufReader;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::FileReader;
 
 pub struct Player {
     device_sink: Option<MixerDeviceSink>,
+    device_lost: Arc<AtomicBool>,
     player: Option<rodio::Player>,
     volume: f32,
 }
@@ -33,6 +36,7 @@ impl Player {
     pub fn new() -> Result<Self> {
         Ok(Self {
             device_sink: None,
+            device_lost: Default::default(),
             player: None,
             volume: 0.2,
         })
@@ -46,12 +50,31 @@ impl Player {
         end_cb: F,
     ) -> Result<(), Box<dyn std::error::Error>>
     where
-        F: Fn() + Send + 'static,
+        F: Fn() + Send + Sync + 'static,
     {
-        if reload || self.device_sink.is_none() {
+        let end_cb = std::sync::Arc::new(end_cb);
+
+        if reload || self.device_sink.is_none() || self.device_lost.load(Ordering::SeqCst) {
             println!("Load or reload the default sink after an hardware change");
             self.stop();
-            self.device_sink = DeviceSinkBuilder::open_default_sink().ok();
+
+            let on_error = end_cb.clone();
+            let lost = Arc::new(AtomicBool::new(false));
+            self.device_lost = lost.clone();
+
+            self.device_sink = DeviceSinkBuilder::from_default_device()
+                .and_then(|builder| {
+                    builder
+                        .with_error_callback(move |err| {
+                            let underrun = matches!(err, rodio::cpal::StreamError::BufferUnderrun);
+                            if !underrun && !lost.swap(true, Ordering::SeqCst) {
+                                eprintln!("Audio error: {err}");
+                                on_error();
+                            }
+                        })
+                        .open_stream()
+                })
+                .ok();
         } else if let Some(player) = &self.player {
             player.stop();
         }
