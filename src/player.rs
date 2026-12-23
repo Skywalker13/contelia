@@ -17,6 +17,8 @@
 
 use anyhow::Result;
 use core::time::Duration;
+use rodio::cpal;
+use rodio::cpal::traits::{DeviceTrait, HostTrait};
 use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 use rodio::{play, source::EmptyCallback};
 use std::io::BufReader;
@@ -42,6 +44,34 @@ impl Player {
         })
     }
 
+    fn open_sink<E>(on_error: E) -> Option<MixerDeviceSink>
+    where
+        E: FnMut(cpal::StreamError) + Send + Clone + 'static,
+    {
+        let try_open = |builder: DeviceSinkBuilder| {
+            builder
+                .with_error_callback(on_error.clone())
+                .open_sink_or_fallback()
+        };
+
+        /* Try with the default device */
+        match DeviceSinkBuilder::from_default_device().and_then(&try_open) {
+            Ok(sink) => return Some(sink),
+            Err(e) => eprintln!("Sortie par défaut indisponible : {e}"),
+        }
+
+        /* 2. Otherwise, try with the next one */
+        cpal::default_host()
+            .output_devices()
+            .ok()?
+            .filter(|dev| {
+                dev.description()
+                    .map(|d| d.driver().is_some_and(|driver| driver != "null"))
+                    .unwrap_or(false)
+            })
+            .find_map(|dev| DeviceSinkBuilder::from_device(dev).and_then(&try_open).ok())
+    }
+
     pub fn play<F>(
         &mut self,
         audio: FileReader,
@@ -62,20 +92,13 @@ impl Player {
             let lost = Arc::new(AtomicBool::new(false));
             self.device_lost = lost.clone();
 
-            self.device_sink = DeviceSinkBuilder::from_default_device()
-                .and_then(|builder| {
-                    builder
-                        .with_error_callback(move |err| {
-                            let underrun = matches!(err, rodio::cpal::StreamError::BufferUnderrun);
-                            if !underrun && !lost.swap(true, Ordering::SeqCst) {
-                                eprintln!("Audio error: {err}");
-                                on_error();
-                            }
-                        })
-                        .open_sink_or_fallback()
-                })
-                .map_err(|e| eprintln!("Fail to open the audio device: {e}"))
-                .ok();
+            self.device_sink = Self::open_sink(move |err| {
+                let underrun = matches!(err, cpal::StreamError::BufferUnderrun);
+                if !underrun && !lost.swap(true, Ordering::SeqCst) {
+                    eprintln!("Audio error: {err}");
+                    on_error();
+                }
+            });
         } else if let Some(player) = &self.player {
             player.stop();
         }
