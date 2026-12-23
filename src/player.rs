@@ -57,7 +57,7 @@ impl Player {
         /* Try with the default device */
         match DeviceSinkBuilder::from_default_device().and_then(&try_open) {
             Ok(sink) => return Some(sink),
-            Err(e) => eprintln!("Sortie par défaut indisponible : {e}"),
+            Err(e) => eprintln!("No default output device: {e}"),
         }
 
         /* 2. Otherwise, try with the next one */
