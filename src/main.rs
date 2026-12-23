@@ -636,7 +636,11 @@ fn run() -> Result<u8, Box<dyn Error>> {
                             eprintln!("Metadata error: {e:#}");
                         }
                     }
-                    next = Next::None;
+                    next = if timeout.is_none() {
+                        Next::None
+                    } else {
+                        Next::Timeout
+                    };
                 } else if eos && !state.control_settings.autoplay {
                     /* Ignore EOS when autoplay is disabled */
                     next = if timeout.is_none() {
