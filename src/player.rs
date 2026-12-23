@@ -145,7 +145,7 @@ impl Player {
                 volume = volume + 0.1;
             }
             self.volume = volume;
-            player.set_volume(volume);
+            player.set_volume(self.volume);
         }
     }
 
@@ -156,7 +156,7 @@ impl Player {
                 volume = volume - 0.1;
             }
             self.volume = volume;
-            player.set_volume(volume);
+            player.set_volume(self.volume);
         }
     }
 }
