@@ -178,6 +178,14 @@ fn on_player_stopped(book: &mut Book, interval: &mut Option<Interval>) {
     }
 }
 
+fn start_interval(
+    tx: std::sync::mpsc::Sender<(KeyCode, Option<Status>, bool, Option<Device>)>,
+) -> Option<Interval> {
+    Some(Interval::set(Duration::from_millis(1000), move || {
+        let _ = tx.send((KeyCode::KEY_PLAY, None, false, None));
+    }))
+}
+
 fn stop_interval(player: &mut Player, book: &mut Book, interval: &mut Option<Interval>) {
     if let Some(interval) = interval {
         interval.clear();
@@ -186,14 +194,6 @@ fn stop_interval(player: &mut Player, book: &mut Book, interval: &mut Option<Int
     if let Err(e) = book.save_metadata(position) {
         eprintln!("Metadata error: {e:#}");
     }
-}
-
-fn start_interval(
-    tx: std::sync::mpsc::Sender<(KeyCode, Option<Status>, bool, Option<Device>)>,
-) -> Option<Interval> {
-    Some(Interval::set(Duration::from_millis(1000), move || {
-        let _ = tx.send((KeyCode::KEY_PLAY, None, false, None));
-    }))
 }
 
 fn start_inactivity_timeout(
