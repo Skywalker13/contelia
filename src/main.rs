@@ -560,12 +560,14 @@ fn run() -> Result<u8, Box<dyn Error>> {
          * settings, then a timeout of 20s is started and the system is
          * poweroff when the timeout is reached (status code 42).
          */
-        if !screen.is_cleared() && !bluetooth && !access_point {
+        if !player.is_paused() && !screen.is_cleared() && !bluetooth && !access_point {
             let tx_poweroff = tx.clone();
             inactivity = start_inactivity_timeout(tx_poweroff, args.timeout, &mut inactivity);
         } else if player.is_paused() {
-            let tx_poweroff = tx.clone();
-            inactivity = start_inactivity_timeout(tx_poweroff, args.ptimeout, &mut inactivity);
+            if inactivity.is_none() {
+                let tx_poweroff = tx.clone();
+                inactivity = start_inactivity_timeout(tx_poweroff, args.ptimeout, &mut inactivity);
+            }
         } else if inactivity.is_some() {
             inactivity = stop_inactivity_timeout(&mut inactivity);
         }
