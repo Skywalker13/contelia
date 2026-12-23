@@ -72,8 +72,9 @@ impl Player {
                                 on_error();
                             }
                         })
-                        .open_stream()
+                        .open_sink_or_fallback()
                 })
+                .map_err(|e| eprintln!("Fail to open the audio device: {e}"))
                 .ok();
         } else if let Some(player) = &self.player {
             player.stop();
