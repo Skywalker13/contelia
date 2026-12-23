@@ -196,6 +196,28 @@ fn start_interval(
     }))
 }
 
+fn start_inactivity_timeout(
+    tx: std::sync::mpsc::Sender<(KeyCode, Option<Status>, bool, Option<Device>)>,
+    timeout: u64,
+    inactivity: &mut Option<Timeout>,
+) -> Option<Timeout> {
+    println!("Start inactivity timeout for {}s", timeout);
+    if let Some(inactivity) = inactivity {
+        inactivity.clear();
+    }
+    Some(Timeout::set(Duration::from_secs(timeout), move || {
+        let _ = tx.send((KeyCode::KEY_POWER, None, true, None));
+    }))
+}
+
+fn stop_inactivity_timeout(inactivity: &mut Option<Timeout>) -> Option<Timeout> {
+    if let Some(inactivity) = inactivity {
+        println!("Stop inactivity timeout");
+        inactivity.clear();
+    }
+    None
+}
+
 #[derive(Parser)]
 struct Cli {
     /// Framebuffer device
@@ -206,9 +228,13 @@ struct Cli {
     #[arg(short, long, default_value = "/dev/input/tftbonnet13")]
     input: PathBuf,
 
-    /// Timeout before poweroff
+    /// Timeout before poweroff (in menus)
     #[arg(short, long, default_value = "20")]
     timeout: u64,
+
+    /// Timeout before poweroff (when paused)
+    #[arg(short, long, default_value = "120")]
+    ptimeout: u64,
 
     /// The path to the books directory
     books: std::path::PathBuf,
@@ -535,20 +561,13 @@ fn run() -> Result<u8, Box<dyn Error>> {
          * poweroff when the timeout is reached (status code 42).
          */
         if !screen.is_cleared() && !bluetooth && !access_point {
-            println!("Start inactivity timeout for {}s", args.timeout);
-            if let Some(ref mut inactivity) = inactivity {
-                inactivity.clear();
-            }
             let tx_poweroff = tx.clone();
-            inactivity = Some(Timeout::set(Duration::from_secs(args.timeout), move || {
-                let _ = tx_poweroff.send((KeyCode::KEY_POWER, None, true, None));
-            }))
+            inactivity = start_inactivity_timeout(tx_poweroff, args.timeout, &mut inactivity);
+        } else if player.is_paused() {
+            let tx_poweroff = tx.clone();
+            inactivity = start_inactivity_timeout(tx_poweroff, args.ptimeout, &mut inactivity);
         } else if inactivity.is_some() {
-            if let Some(ref mut inactivity) = inactivity {
-                println!("Stop inactivity timeout");
-                inactivity.clear();
-            }
-            inactivity = None;
+            inactivity = stop_inactivity_timeout(&mut inactivity);
         }
 
         //// Main events loop //////////////////////////////////////////////////
