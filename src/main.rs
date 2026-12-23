@@ -33,7 +33,7 @@ use std::{error::Error, thread};
 
 use contelia::{
     Bluez, Book, Books, Buttons, ControlSettings, Device, DeviceKind, Interval, Player, Screen,
-    Services, Stage, Status, Timeout,
+    Services, Settings, Stage, Status, Timeout,
 };
 
 #[derive(Debug, PartialEq)]
@@ -252,6 +252,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
 
     let path = args.books;
     let fb = args.fb;
+    let mut settings = Settings::from_dir(&path)?;
     let mut books = Books::from_dir(&path)?;
     let mut screen = Screen::new(fb.as_path())?;
     let mut player = Player::new()?;
@@ -271,6 +272,13 @@ fn run() -> Result<u8, Box<dyn Error>> {
     assets_dir.pop();
     assets_dir.pop();
     assets_dir = assets_dir.join("share/contelia/assets");
+
+    /* Restore last volume setting */
+    if let Some(ref metadata) = settings.metadata {
+        if let Some(volume) = metadata.volume {
+            player.set_volume(volume);
+        }
+    }
 
     while next != Next::Shutdown {
         let Some(book) = books.get() else {
@@ -487,6 +495,10 @@ fn run() -> Result<u8, Box<dyn Error>> {
 
             if volume > 0 {
                 screen.draw_file(assets_dir.join(format!("volume{:0>2}.png", volume)))?;
+            }
+
+            if let Err(e) = settings.save_metadata(volume) {
+                eprintln!("Main metadata error: {e:#}");
             }
 
             let tx_timeout = tx.clone();

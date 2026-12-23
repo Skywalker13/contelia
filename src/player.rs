@@ -110,6 +110,13 @@ impl Player {
         }
     }
 
+    pub fn get_position(&self) -> Duration {
+        match &self.player {
+            Some(player) => player.get_pos(),
+            None => Duration::from_secs(0),
+        }
+    }
+
     pub fn get_volume(&self) -> usize {
         match &self.player {
             Some(player) => (player.volume() * 10.0).round() as usize,
@@ -117,10 +124,15 @@ impl Player {
         }
     }
 
-    pub fn get_position(&self) -> Duration {
-        match &self.player {
-            Some(player) => player.get_pos(),
-            None => Duration::from_secs(0),
+    pub fn set_volume(&self, volume: usize) {
+        if let Some(player) = &self.player {
+            let mut volume: f32 = volume as f32;
+            if volume < 1.0 {
+                volume = 1.0;
+            } else if volume > 10.0 {
+                volume = 10.0;
+            }
+            player.set_volume(volume / 10.0);
         }
     }
 
