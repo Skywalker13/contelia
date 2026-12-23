@@ -24,6 +24,7 @@ mod interval;
 mod player;
 mod screen;
 mod services;
+mod settings;
 mod timeout;
 
 pub use bluez::Bluez;
@@ -40,4 +41,5 @@ pub use interval::Interval;
 pub use player::Player;
 pub use screen::Screen;
 pub use services::Services;
+pub use settings::Settings;
 pub use timeout::Timeout;

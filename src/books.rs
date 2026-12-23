@@ -16,8 +16,7 @@
  */
 
 use crate::book::{Book, book::Source};
-use anyhow::{Context, Result};
-use serde::{Deserialize, Serialize};
+use anyhow::Result;
 use std::{
     env,
     error::Error,
@@ -26,34 +25,21 @@ use std::{
     time::Duration,
 };
 
-const METADATA_JSON: &str = ".contelia.json";
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct Metadata {
-    pub volume: Option<usize>,
-}
-
 pub struct Books {
     path: PathBuf,
     books: Vec<Book>,
     current_book_index: usize,
-
-    pub(super) metadata: Option<Metadata>,
 }
 
 impl Books {
     pub fn from_dir(path: &Path) -> Result<Self> {
         let current_book_index = 0;
         let books = vec![];
-        let metadata = None;
 
         let mut me = Self {
             path: path.to_path_buf(),
             books,
             current_book_index,
-
-            metadata,
         };
         me.reload();
 
@@ -137,52 +123,10 @@ impl Books {
 
         self.books = books;
         self.current_book_index = book_index;
-
-        if self.load_metadata().is_err() {
-            if let Err(e) = self.save_metadata(0) {
-                eprintln!("Metadata error: {e:#}");
-            }
-        }
     }
 
     pub fn get(&mut self) -> Option<&mut Book> {
         self.books.get_mut(self.current_book_index)
-    }
-
-    fn load_metadata(&mut self) -> Result<()> {
-        println!("Load metadata for {:?}", self.path);
-
-        let metadata_path = self.path.join(METADATA_JSON);
-        self.metadata = if fs::exists(&metadata_path)? {
-            let json =
-                fs::read_to_string(metadata_path).context("Cannot read the metadata json file")?;
-            serde_json::from_str(&json).context("Cannot parse the metadata json file")?
-        } else {
-            None
-        };
-
-        Ok(())
-    }
-
-    pub fn save_metadata(&mut self, volume: usize) -> Result<()> {
-        println!("Save volume {:?}", volume);
-
-        let metadata_path = self.path.join(METADATA_JSON);
-        let save_current = volume != 0;
-        if save_current {
-            self.metadata = Some(Metadata {
-                volume: Some(volume),
-            });
-        } else {
-            self.metadata = Some(Metadata { volume: None });
-        }
-
-        let file =
-            fs::File::create(metadata_path).context("The metadata json file cannot be created")?;
-        serde_json::to_writer_pretty(file, &self.metadata)
-            .context("Cannot write metadata to the metadata json file")?;
-
-        Ok(())
     }
 
     pub fn button_wheel_right(&mut self) {
