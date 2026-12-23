@@ -124,15 +124,17 @@ impl Player {
         }
     }
 
-    pub fn set_volume(&self, volume: usize) {
+    pub fn set_volume(&mut self, volume: usize) {
+        let mut volume: f32 = volume as f32;
+        if volume < 1.0 {
+            volume = 1.0;
+        } else if volume > 10.0 {
+            volume = 10.0;
+        }
+        self.volume = volume / 10.0;
+
         if let Some(player) = &self.player {
-            let mut volume: f32 = volume as f32;
-            if volume < 1.0 {
-                volume = 1.0;
-            } else if volume > 10.0 {
-                volume = 10.0;
-            }
-            player.set_volume(volume / 10.0);
+            player.set_volume(self.volume);
         }
     }
 
