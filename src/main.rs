@@ -273,6 +273,13 @@ fn run() -> Result<u8, Box<dyn Error>> {
     assets_dir.pop();
     assets_dir = assets_dir.join("share/contelia/assets");
 
+    /* Restore last volume setting */
+    if let Some(ref metadata) = settings.metadata {
+        if let Some(volume) = metadata.volume {
+            player.set_volume(volume);
+        }
+    }
+
     while next != Next::Shutdown {
         let Some(book) = books.get() else {
             return Err("No book available".into());
