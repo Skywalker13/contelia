@@ -93,8 +93,10 @@ impl Player {
             self.device_lost = lost.clone();
 
             self.device_sink = Self::open_sink(move |err| {
-                let underrun = matches!(err, cpal::StreamError::BufferUnderrun);
-                if !underrun && !lost.swap(true, Ordering::SeqCst) {
+                let harmless = matches!(err, cpal::StreamError::BufferUnderrun)
+                    || err.to_string().contains("get_htstamp");
+
+                if !harmless && !lost.swap(true, Ordering::SeqCst) {
                     eprintln!("Audio error: {err}");
                     on_error();
                 }
