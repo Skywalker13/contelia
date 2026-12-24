@@ -169,11 +169,12 @@ fn bt_new_scan_spawn(
     });
 }
 
-fn on_player_stopped(book: &mut Book, interval: &mut Option<Interval>) {
+fn on_player_stopped(book: &mut Book, interval: &mut Option<Interval>, position: Option<Duration>) {
     if let Some(interval) = interval {
         interval.clear();
     }
-    if let Err(e) = book.save_metadata(Duration::from_millis(0)) {
+    let position = position.unwrap_or_else(|| Duration::from_millis(0));
+    if let Err(e) = book.save_metadata(position) {
         eprintln!("Metadata error: {e:#}");
     }
 }
@@ -377,7 +378,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
         if next == Next::Normal || next == Next::Audio {
             match state.audio {
                 Some(ref audio) => {
-                    on_player_stopped(book, &mut interval);
+                    on_player_stopped(book, &mut interval, state.position);
 
                     let audio = book.audio_file_get(&audio)?;
                     let tx_play = tx.clone();
@@ -415,7 +416,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
 
         if next == Next::AccessPoint {
             player.stop();
-            on_player_stopped(book, &mut interval);
+            on_player_stopped(book, &mut interval, None);
 
             if Services::up_ap().is_ok() {
                 access_point = true;
@@ -442,7 +443,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
 
         if next == Next::BluetoothStart {
             player.stop();
-            on_player_stopped(book, &mut interval);
+            on_player_stopped(book, &mut interval, None);
 
             bluetooth = true;
             next = Next::BluetoothScan;
@@ -633,7 +634,7 @@ fn run() -> Result<u8, Box<dyn Error>> {
                 } else if code == KeyCode::KEY_PLAY {
                     /* Save the player position while playing */
                     if eos {
-                        on_player_stopped(book, &mut interval);
+                        on_player_stopped(book, &mut interval, None);
                     } else {
                         let position = player.get_position();
                         if let Err(e) = book.save_metadata(position) {
