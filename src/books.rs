@@ -76,12 +76,12 @@ impl Books {
                     if let Some(metadata) = metadata {
                         let position = metadata.position;
                         if let Some(position) = position {
-                            if position > Duration::from_millis(0) {
+                            if position > Duration::ZERO {
                                 if book_index == 0 {
                                     book_index = books.len();
                                 } else {
                                     /* Ensure only one book with a duration */
-                                    if let Err(e) = book.save_metadata(Duration::from_millis(0)) {
+                                    if let Err(e) = book.save_metadata(Duration::ZERO) {
                                         eprintln!("Metadata error: {e:#}");
                                     }
                                 }

@@ -306,7 +306,7 @@ impl Book {
         );
 
         let metadata_path = self.path.join(METADATA_JSON);
-        let save_current = position > Duration::from_millis(0);
+        let save_current = position > Duration::ZERO;
         if save_current {
             self.metadata = Some(Metadata {
                 position: Some(position),
@@ -342,7 +342,7 @@ impl Book {
         };
 
         if Self::load_metadata(&mut book).is_err() {
-            if let Err(e) = book.save_metadata(Duration::from_millis(0)) {
+            if let Err(e) = book.save_metadata(Duration::ZERO) {
                 eprintln!("Metadata error: {e:#}");
             }
         }

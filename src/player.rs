@@ -117,7 +117,7 @@ impl Player {
 
             /* Continue at position */
             if let Some(position) = position {
-                if position > Duration::from_millis(0) {
+                if position > Duration::ZERO {
                     player.try_seek(position)?;
                     println!("Seek to the position: {:?}", position);
                 }

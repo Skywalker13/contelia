@@ -173,7 +173,7 @@ fn on_player_stopped(book: &mut Book, interval: &mut Option<Interval>, position:
     if let Some(interval) = interval {
         interval.clear();
     }
-    let position = position.unwrap_or_else(|| Duration::from_millis(0));
+    let position = position.unwrap_or_else(|| Duration::ZERO);
     if let Err(e) = book.save_metadata(position) {
         eprintln!("Metadata error: {e:#}");
     }
