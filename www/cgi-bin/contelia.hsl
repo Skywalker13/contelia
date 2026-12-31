@@ -43,8 +43,8 @@ is_path_safe() {
   local base="$2"
   local real_base real_target
 
-  real_base=$(cd "$base" 2>/dev/null && pwd) || return 1
-  real_target=$(cd "$target_path" 2>/dev/null && pwd) || return 1
+  real_base=$(cd "$base" 2>/dev/null && pwd -P) || return 1
+  real_target=$(cd "$target_path" 2>/dev/null && pwd -P) || return 1
 
   [ -n "$real_base" ] || return 1
   [ "$real_target" != "$real_base" ] || return 1
@@ -60,8 +60,8 @@ is_parent_path_safe() {
   local base="$2"
   local real_base real_parent
 
-  real_base=$(cd "$base" 2>/dev/null && pwd) || return 1
-  real_parent=$(cd "$(dirname "$target_path")" 2>/dev/null && pwd) || return 1
+  real_base=$(cd "$base" 2>/dev/null && pwd -P) || return 1
+  real_parent=$(cd "$(dirname "$target_path")" 2>/dev/null && pwd -P) || return 1
 
   [ "$real_parent" = "$real_base" ]
 }
@@ -79,7 +79,7 @@ if [ -n "$FORM_download" ]; then
     echo "Content-Type: application/zip"
     echo "Content-Disposition: attachment; filename=\"${folder_name}.zip\""
     echo ""
-    (cd "$CONTELIA_DIR" && zip -x \*.factory_disabled -x \*.contelia.json -q -r - "$folder_name")
+    (cd "$CONTELIA_DIR" && zip -y -x \*.factory_disabled -x \*.contelia.json -q -r - "$folder_name")
     exit 0
   fi
 fi
@@ -191,6 +191,16 @@ process_archive_upload() {
   fi
 
   sync
+
+  # Stories must not contain symlinks
+  if [ "$update" = 0 ] && [ -n "$(find "$extract_dir" -type l)" ]; then
+    rm -rf "$extract_dir"
+    MSG_TYPE="error"
+    MSG_TEXT="✗ Les liens symboliques ne sont pas autorisés"
+    logger -t contelia "Symlink rejected: $archive_name"
+    rm -f "$FORM_archive"
+    return
+  fi
 
   # Check if there is only one root folder
   if [ "$update" = 0 ]; then
