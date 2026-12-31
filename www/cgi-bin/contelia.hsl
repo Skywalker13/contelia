@@ -34,6 +34,8 @@ get_version() {
 is_valid_folder_name() {
   case "$1" in
     ""|"."|"..") return 1 ;;
+    *'
+'*) return 1 ;;
   esac
   echo "$1" | grep -qE '^[a-zA-Z0-9._-]+$'
 }
