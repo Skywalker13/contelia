@@ -23,6 +23,10 @@ MAX_ZIP_SIZE=2147483648  # 2048 MB
 
 mkdir -p "$CONTELIA_DIR"
 
+html_escape() {
+  printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&#39;/g'
+}
+
 get_version() {
   echo "$(. /etc/os-release && echo -n $PRETTY_NAME)"
 }
@@ -343,8 +347,8 @@ free_size=$(df -P "$CONTELIA_DIR" 2>/dev/null | awk 'NR==2 {print $4 * 1024}')
     </div>
 
     <% if [ -n "$MSG_TEXT" ]; then %>
-      <div class="message <%= $MSG_TYPE %>">
-        <%= $MSG_TEXT %>
+      <div class="message <% html_escape "$MSG_TYPE" %>">
+        <% html_escape "$MSG_TEXT" %>
       </div>
     <% fi %>
 
@@ -395,10 +399,12 @@ free_size=$(df -P "$CONTELIA_DIR" 2>/dev/null | awk 'NR==2 {print $4 * 1024}')
           story_description=$(get_story_description "$folder_path")
           has_thumb=$(has_thumbnail "$folder_path")
           is_disabled_flag=$(is_disabled "$folder_path")
+          html_folder=$(html_escape "$folder_name")
+          html_title=$(html_escape "$story_title")
         %>
-          <div class="book-card<% [ "$is_disabled_flag" = "true" ] && echo " disabled" %>" data-folder="<%= $folder_name %>" data-disabled="<%= $is_disabled_flag %>">
+          <div class="book-card<% [ "$is_disabled_flag" = "true" ] && echo " disabled" %>" data-folder="<%= $html_folder %>" data-disabled="<%= $is_disabled_flag %>">
             <% if [ "$has_thumb" = "true" ]; then %>
-              <img src="/contelia/<%= $folder_name %>/thumbnail.png" alt="Miniature" class="thumbnail">
+              <img src="/contelia/<%= $html_folder %>/thumbnail.png" alt="Miniature" class="thumbnail">
             <% else %>
               <div class="book-placeholder">📖</div>
             <% fi %>
@@ -406,7 +412,7 @@ free_size=$(df -P "$CONTELIA_DIR" 2>/dev/null | awk 'NR==2 {print $4 * 1024}')
             <div class="book-content">
               <div class="book-info">
                 <div class="book-title">
-                  <span class="title-text"><%= $story_title %></span>
+                  <span class="title-text"><%= $html_title %></span>
                   <% if [ "$is_disabled_flag" = "true" ]; then %>
                     <span class="status-badge">DÉSACTIVÉ</span>
                   <% fi %>
@@ -418,7 +424,7 @@ free_size=$(df -P "$CONTELIA_DIR" 2>/dev/null | awk 'NR==2 {print $4 * 1024}')
               </div>
 
               <div class="book-actions">
-                <a href="?download=<%= $folder_name %>" class="download-btn" target="_blank">⬇️ Télécharger</a>
+                <a href="?download=<%= $html_folder %>" class="download-btn" target="_blank">⬇️ Télécharger</a>
                 <% if [ "$is_disabled_flag" = "true" ]; then %>
                   <button type="button" class="toggle disabled" onclick="toggleStory(this, '<%= $folder_name %>')">✔ Activer</button>
                 <% else %>
