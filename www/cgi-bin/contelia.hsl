@@ -364,7 +364,7 @@ free_size=$(df -P "$CONTELIA_DIR" 2>/dev/null | awk 'NR==2 {print $4 * 1024}')
       </div>
       <div class="stat-item">
         <span>💾</span>
-        <span><strong><% format_size $total_size %></strong> / <strong><% format_size $free_size %></strong> utilisé</span>
+        <span><strong><% format_size $total_size %></strong> utilisé / <strong><% format_size $free_size %></strong> libre</span>
       </div>
     </div>
 
