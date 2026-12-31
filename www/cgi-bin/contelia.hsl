@@ -189,7 +189,7 @@ process_archive_upload() {
   if [ $? -ne 0 ]; then
     rm -rf "$extract_dir"
     MSG_TYPE="error"
-    MSG_TEXT="✗ Erreur lors de la décompression: $error_log"
+    MSG_TEXT="✗ Erreur lors de la décompression"
     logger -t contelia "Extract error: $archive_name - $error_log"
     rm -f "$FORM_archive"
     rm -rf "$CONTELIA_UPDATE"
