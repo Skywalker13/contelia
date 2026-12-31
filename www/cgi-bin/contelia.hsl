@@ -120,6 +120,8 @@ process_archive_upload() {
     return
   fi
 
+  FORM_archive="$HASERL_archive_path"
+
   if [ -z "$FORM_archive" ] || [ ! -f "$FORM_archive" ]; then
     return
   fi
