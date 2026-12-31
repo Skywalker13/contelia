@@ -448,11 +448,11 @@ free_size=$(df -P "$CONTELIA_DIR" 2>/dev/null | awk 'NR==2 {print $4 * 1024}')
               <div class="book-actions">
                 <a href="?download=<%= $html_folder %>" class="download-btn" target="_blank">⬇️ Télécharger</a>
                 <% if [ "$is_disabled_flag" = "true" ]; then %>
-                  <button type="button" class="toggle disabled" onclick="toggleStory(this, '<%= $folder_name %>')">✔ Activer</button>
+                  <button type="button" class="toggle disabled" onclick="toggleStory(this, this.closest('.book-card').dataset.folder)">✔ Activer</button>
                 <% else %>
-                  <button type="button" class="toggle" onclick="toggleStory(this, '<%= $folder_name %>')">💤 Désactiver</button>
+                  <button type="button" class="toggle" onclick="toggleStory(this, this.closest('.book-card').dataset.folder)">💤 Désactiver</button>
                 <% fi %>
-                <button type="button" class="delete" onclick="deleteStory(this, '<%= $folder_name %>', '<%= $story_title %>')">🔥 Supprimer</button>
+                <button type="button" class="delete" data-title="<%= $html_title %>" onclick="deleteStory(this, this.closest('.book-card').dataset.folder, this.dataset.title)">🔥 Supprimer</button>
               </div>
             </div>
           </div>
