@@ -63,7 +63,7 @@ is_parent_path_safe() {
 }
 
 is_update() {
-  echo "$1" | grep -qE '^carnotzet-os-contelia-[0-9]+[.][0-9]+[.][0-9]+-rpiz2w[.]update[.]zip$'
+  echo "$1" | grep -qE '^carnotzet-os-contelia-[0-9]+[.][0-9]+[.][0-9]+(-(alpha|beta|rc)[0-9]+)?-rpiz2w[.]update[.]zip$'
 }
 
 # Zip download on the fly
