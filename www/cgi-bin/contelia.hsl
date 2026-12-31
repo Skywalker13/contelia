@@ -116,6 +116,10 @@ is_disabled() {
 process_archive_upload() {
   local update=0
 
+  if [ "$REQUEST_METHOD" != "POST" ]; then
+    return
+  fi
+
   if [ -z "$FORM_archive" ] || [ ! -f "$FORM_archive" ]; then
     return
   fi
@@ -262,6 +266,10 @@ process_archive_upload() {
 }
 
 process_batch_actions() {
+  if [ "$REQUEST_METHOD" != "POST" ]; then
+    return
+  fi
+
   if [ -z "$FORM_batch_actions" ]; then
     return
   fi
